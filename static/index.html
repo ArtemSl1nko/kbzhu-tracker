@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0d0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>КБЖУ Дневник</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+  <link rel="apple-touch-icon" href="/static/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0d0d0f',
+            card: '#16161a',
+            borderc: '#26262e'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0d0d0f;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0d0d0f] text-zinc-100 antialiased selection:bg-emerald-500/25">
+  <div class="mx-auto max-w-xl px-4 pb-16 pt-4 sm:pt-6">
+    <!-- Header -->
+    <header class="mb-4 flex items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-semibold tracking-tight text-zinc-100">КБЖУ Дневник</h1>
+        <p class="text-xs text-zinc-400" id="headerDateLabel">Загрузка...</p>
+      </div>
+      <button
+        id="openSettingsBtn"
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-[#26262e] bg-[#16161a] px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white active:scale-[0.98]"
+        aria-label="Настройки норм КБЖУ"
+      >
+        <svg class="h-4 w-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>Цели</span>
+      </button>
+    </header>
+
+    <!-- Date Navigation -->
+    <section class="mb-4 flex items-center gap-2 rounded-2xl border border-[#26262e] bg-[#16161a] p-2">
+      <button
+        id="prevDayBtn"
+        type="button"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#26262e] bg-[#0d0d0f] text-zinc-300 transition hover:border-zinc-600 hover:text-white active:scale-95"
+        aria-label="Предыдущий день"
+      >
+        &lt;
+      </button>
+      <input
+        id="datePicker"
+        type="date"
+        class="h-10 min-w-0 flex-1 rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-center text-sm font-medium text-zinc-100 outline-none focus:border-zinc-500"
+      />
+      <button
+        id="nextDayBtn"
+        type="button"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#26262e] bg-[#0d0d0f] text-zinc-300 transition hover:border-zinc-600 hover:text-white active:scale-95"
+        aria-label="Следующий день"
+      >
+        &gt;
+      </button>
+      <button
+        id="todayBtn"
+        type="button"
+        class="h-10 shrink-0 rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white active:scale-95"
+      >
+        Сегодня
+      </button>
+    </section>
+
+    <!-- Daily Summary -->
+    <section class="mb-4 rounded-2xl border border-[#26262e] bg-[#16161a] p-4">
+      <div class="mb-2 flex items-baseline justify-between gap-2">
+        <div>
+          <span class="text-xs font-medium uppercase tracking-wider text-zinc-400">Калории</span>
+          <div class="mt-0.5 flex items-baseline gap-1.5">
+            <span id="calEaten" class="text-2xl font-semibold tabular-nums text-white">0</span>
+            <span class="text-sm text-zinc-400">/ <span id="calTarget">2400</span> ккал</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <span id="calRemainingLabel" class="text-xs text-zinc-400">Осталось</span>
+          <div id="calRemaining" class="text-sm font-medium tabular-nums text-emerald-400">2400 ккал</div>
+        </div>
+      </div>
+
+      <div class="mb-4 h-3 w-full overflow-hidden rounded-full bg-[#0d0d0f] ring-1 ring-[#26262e]">
+        <div
+          id="calBar"
+          class="h-full rounded-full bg-emerald-500 transition-all duration-300"
+          style="width: 0%"
+        ></div>
+      </div>
+
+      <!-- Macros -->
+      <div class="grid grid-cols-3 gap-3">
+        <!-- Protein -->
+        <div class="rounded-xl border border-[#26262e] bg-[#0d0d0f]/70 p-2.5">
+          <div class="mb-1 flex items-center justify-between text-xs">
+            <span class="text-zinc-400">Белки</span>
+            <span id="protPct" class="tabular-nums text-zinc-400">0%</span>
+          </div>
+          <div class="mb-1.5 text-sm font-medium tabular-nums text-zinc-100">
+            <span id="protVal">0</span><span class="text-xs text-zinc-500"> / <span id="protTarget">180</span>г</span>
+          </div>
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#16161a]">
+            <div id="protBar" class="h-full rounded-full bg-sky-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Fats -->
+        <div class="rounded-xl border border-[#26262e] bg-[#0d0d0f]/70 p-2.5">
+          <div class="mb-1 flex items-center justify-between text-xs">
+            <span class="text-zinc-400">Жиры</span>
+            <span id="fatPct" class="tabular-nums text-zinc-400">0%</span>
+          </div>
+          <div class="mb-1.5 text-sm font-medium tabular-nums text-zinc-100">
+            <span id="fatVal">0</span><span class="text-xs text-zinc-500"> / <span id="fatTarget">75</span>г</span>
+          </div>
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#16161a]">
+            <div id="fatBar" class="h-full rounded-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Carbs -->
+        <div class="rounded-xl border border-[#26262e] bg-[#0d0d0f]/70 p-2.5">
+          <div class="mb-1 flex items-center justify-between text-xs">
+            <span class="text-zinc-400">Углеводы</span>
+            <span id="carbPct" class="tabular-nums text-zinc-400">0%</span>
+          </div>
+          <div class="mb-1.5 text-sm font-medium tabular-nums text-zinc-100">
+            <span id="carbVal">0</span><span class="text-xs text-zinc-500"> / <span id="carbTarget">250</span>г</span>
+          </div>
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#16161a]">
+            <div id="carbBar" class="h-full rounded-full bg-violet-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meal Input Block -->
+    <section class="mb-5 rounded-2xl border border-[#26262e] bg-[#16161a] p-4">
+      <div class="mb-2.5 flex items-center justify-between">
+        <h2 class="text-sm font-medium text-zinc-200">Добавить прием пищи</h2>
+        <span class="text-[11px] text-zinc-500">Ctrl+Enter для анализа</span>
+      </div>
+
+      <textarea
+        id="mealInputText"
+        rows="3"
+        placeholder="Например: куриная грудка на гриле 200 г, гречка вареная 150 г и салат с оливковым маслом..."
+        class="w-full resize-none rounded-xl border border-[#26262e] bg-[#0d0d0f] p-3 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-zinc-500"
+      ></textarea>
+
+      <!-- Photo Preview -->
+      <div id="photoPreviewWrap" class="mt-3 hidden">
+        <div class="relative inline-block overflow-hidden rounded-xl border border-[#26262e] bg-[#0d0d0f]">
+          <img id="photoPreviewImg" src="" alt="Превью блюда" class="max-h-48 w-auto object-cover" />
+          <button
+            id="clearPhotoBtn"
+            type="button"
+            class="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-xs text-zinc-200 ring-1 ring-white/20 transition hover:bg-black"
+            aria-label="Удалить фото"
+          >
+            ✕
+          </button>
+        </div>
+        <p id="photoMetaText" class="mt-1 text-[11px] text-zinc-400"></p>
+      </div>
+
+      <!-- Error Banner -->
+      <div
+        id="analyzeErrorBox"
+        class="mt-3 hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+      ></div>
+
+      <!-- Actions -->
+      <div class="mt-3 flex items-center gap-2.5">
+        <label
+          for="mealPhotoInput"
+          class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3.5 text-sm font-medium text-zinc-200 transition hover:border-zinc-600 active:scale-[0.98]"
+        >
+          <svg class="h-4 w-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Фото</span>
+        </label>
+        <input
+          id="mealPhotoInput"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          class="hidden"
+        />
+
+        <button
+          id="analyzeBtn"
+          type="button"
+          class="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-medium text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.99]"
+        >
+          <span id="analyzeSpinner" class="hidden h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+          <span id="analyzeBtnText">Рассчитать КБЖУ</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Meals List -->
+    <section>
+      <div class="mb-2.5 flex items-center justify-between px-1">
+        <h2 class="text-sm font-medium text-zinc-200">Записи за день</h2>
+        <span id="mealsCount" class="text-xs text-zinc-500">0 записей</span>
+      </div>
+      <div id="mealsList" class="space-y-2.5"></div>
+    </section>
+  </div>
+
+  <!-- Meal Preview / Edit Modal -->
+  <div
+    id="mealModal"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="w-full max-w-md rounded-t-2xl border border-[#26262e] bg-[#16161a] p-5 shadow-2xl sm:rounded-2xl">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 id="mealModalTitle" class="text-base font-semibold text-zinc-100">Проверьте расчет ИИ</h3>
+        <button id="closeMealModalBtn" type="button" class="rounded-lg p-1 text-zinc-400 hover:bg-[#26262e] hover:text-white">✕</button>
+      </div>
+
+      <div
+        id="aiCommentBox"
+        class="mb-3.5 hidden rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 py-2.5 text-xs leading-relaxed text-zinc-300"
+      ></div>
+
+      <form id="mealModalForm" class="space-y-3">
+        <div>
+          <label class="mb-1 block text-xs text-zinc-400" for="modalName">Название блюда</label>
+          <input
+            id="modalName"
+            type="text"
+            required
+            class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="mb-1 block text-xs text-zinc-400" for="modalTime">Время</label>
+            <input
+              id="modalTime"
+              type="time"
+              required
+              class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-zinc-400" for="modalWeight">Вес (г) · пересчет</label>
+            <input
+              id="modalWeight"
+              type="number"
+              min="0"
+              step="1"
+              required
+              class="h-10 w-full rounded-xl border border-emerald-500/40 bg-[#0d0d0f] px-3 text-sm font-medium text-zinc-100 outline-none focus:border-emerald-400"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div>
+            <label class="mb-1 block text-xs text-zinc-400" for="modalCalories">Ккал</label>
+            <input
+              id="modalCalories"
+              type="number"
+              min="0"
+              step="1"
+              required
+              class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-zinc-400" for="modalProtein">Белки (г)</label>
+            <input
+              id="modalProtein"
+              type="number"
+              min="0"
+              step="0.1"
+              required
+              class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-zinc-400" for="modalFats">Жиры (г)</label>
+            <input
+              id="modalFats"
+              type="number"
+              min="0"
+              step="0.1"
+              required
+              class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-zinc-400" for="modalCarbs">Углев. (г)</label>
+            <input
+              id="modalCarbs"
+              type="number"
+              min="0"
+              step="0.1"
+              required
+              class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+            />
+          </div>
+        </div>
+
+        <div id="mealModalError" class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"></div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button
+            id="cancelMealModalBtn"
+            type="button"
+            class="h-11 flex-1 rounded-xl border border-[#26262e] bg-[#0d0d0f] text-sm font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white"
+          >
+            Отмена
+          </button>
+          <button
+            id="saveMealModalBtn"
+            type="submit"
+            class="h-11 flex-1 rounded-xl bg-emerald-600 text-sm font-medium text-white transition hover:bg-emerald-500"
+          >
+            Сохранить в дневник
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div
+    id="settingsModal"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="w-full max-w-md rounded-t-2xl border border-[#26262e] bg-[#16161a] p-5 shadow-2xl sm:rounded-2xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-zinc-100">Дневные цели КБЖУ</h3>
+        <button id="closeSettingsModalBtn" type="button" class="rounded-lg p-1 text-zinc-400 hover:bg-[#26262e] hover:text-white">✕</button>
+      </div>
+
+      <form id="settingsForm" class="space-y-3">
+        <div>
+          <label class="mb-1 block text-xs text-zinc-400" for="setCalories">Калории (ккал)</label>
+          <input
+            id="setCalories"
+            type="number"
+            min="100"
+            max="20000"
+            step="10"
+            required
+            class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+          />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="mb-1 block text-xs text-zinc-400" for="setProtein">Белки (г)</label>
+            <input
+              id="setProtein"
+              type="number"
+              min="0"
+              max="2000"
+              step="1"
+              required
+              class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-zinc-400" for="setFats">Жиры (г)</label>
+            <input
+              id="setFats"
+              type="number"
+              min="0"
+              max="2000"
+              step="1"
+              required
+              class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-zinc-400" for="setCarbs">Углеводы (г)</label>
+            <input
+              id="setCarbs"
+              type="number"
+              min="0"
+              max="2000"
+              step="1"
+              required
+              class="h-10 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+            />
+          </div>
+        </div>
+
+        <div id="settingsError" class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"></div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button
+            id="cancelSettingsBtn"
+            type="button"
+            class="h-11 flex-1 rounded-xl border border-[#26262e] bg-[#0d0d0f] text-sm font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white"
+          >
+            Отмена
+          </button>
+          <button
+            type="submit"
+            class="h-11 flex-1 rounded-xl bg-emerald-600 text-sm font-medium text-white transition hover:bg-emerald-500"
+          >
+            Сохранить цели
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const state = {
+        currentDate: getLocalISODate(new Date()),
+        meals: [],
+        settings: {
+          daily_calories: 2400,
+          daily_protein: 180,
+          daily_fats: 75,
+          daily_carbs: 250
+        },
+        selectedImageBlob: null,
+        selectedImageName: "",
+        previewObjectUrl: null,
+        modalMode: "create", // "create" | "edit"
+        editingMealId: null,
+        baseSnapshot: null
+      };
+
+      const el = {
+        headerDateLabel: document.getElementById("headerDateLabel"),
+        prevDayBtn: document.getElementById("prevDayBtn"),
+        nextDayBtn: document.getElementById("nextDayBtn"),
+        todayBtn: document.getElementById("todayBtn"),
+        datePicker: document.getElementById("datePicker"),
+
+        calEaten: document.getElementById("calEaten"),
+        calTarget: document.getElementById("calTarget"),
+        calRemainingLabel: document.getElementById("calRemainingLabel"),
+        calRemaining: document.getElementById("calRemaining"),
+        calBar: document.getElementById("calBar"),
+
+        protVal: document.getElementById("protVal"),
+        protTarget: document.getElementById("protTarget"),
+        protPct: document.getElementById("protPct"),
+        protBar: document.getElementById("protBar"),
+
+        fatVal: document.getElementById("fatVal"),
+        fatTarget: document.getElementById("fatTarget"),
+        fatPct: document.getElementById("fatPct"),
+        fatBar: document.getElementById("fatBar"),
+
+        carbVal: document.getElementById("carbVal"),
+        carbTarget: document.getElementById("carbTarget"),
+        carbPct: document.getElementById("carbPct"),
+        carbBar: document.getElementById("carbBar"),
+
+        mealInputText: document.getElementById("mealInputText"),
+        mealPhotoInput: document.getElementById("mealPhotoInput"),
+        photoPreviewWrap: document.getElementById("photoPreviewWrap"),
+        photoPreviewImg: document.getElementById("photoPreviewImg"),
+        photoMetaText: document.getElementById("photoMetaText"),
+        clearPhotoBtn: document.getElementById("clearPhotoBtn"),
+        analyzeErrorBox: document.getElementById("analyzeErrorBox"),
+        analyzeBtn: document.getElementById("analyzeBtn"),
+        analyzeSpinner: document.getElementById("analyzeSpinner"),
+        analyzeBtnText: document.getElementById("analyzeBtnText"),
+
+        mealsCount: document.getElementById("mealsCount"),
+        mealsList: document.getElementById("mealsList"),
+
+        mealModal: document.getElementById("mealModal"),
+        mealModalTitle: document.getElementById("mealModalTitle"),
+        aiCommentBox: document.getElementById("aiCommentBox"),
+        mealModalForm: document.getElementById("mealModalForm"),
+        modalName: document.getElementById("modalName"),
+        modalTime: document.getElementById("modalTime"),
+        modalWeight: document.getElementById("modalWeight"),
+        modalCalories: document.getElementById("modalCalories"),
+        modalProtein: document.getElementById("modalProtein"),
+        modalFats: document.getElementById("modalFats"),
+        modalCarbs: document.getElementById("modalCarbs"),
+        mealModalError: document.getElementById("mealModalError"),
+        closeMealModalBtn: document.getElementById("closeMealModalBtn"),
+        cancelMealModalBtn: document.getElementById("cancelMealModalBtn"),
+        saveMealModalBtn: document.getElementById("saveMealModalBtn"),
+
+        openSettingsBtn: document.getElementById("openSettingsBtn"),
+        settingsModal: document.getElementById("settingsModal"),
+        closeSettingsModalBtn: document.getElementById("closeSettingsModalBtn"),
+        cancelSettingsBtn: document.getElementById("cancelSettingsBtn"),
+        settingsForm: document.getElementById("settingsForm"),
+        setCalories: document.getElementById("setCalories"),
+        setProtein: document.getElementById("setProtein"),
+        setFats: document.getElementById("setFats"),
+        setCarbs: document.getElementById("setCarbs"),
+        settingsError: document.getElementById("settingsError")
+      };
+
+      function getLocalISODate(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+        const d = String(dateObj.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function getCurrentHHMM() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      }
+
+      function shiftISODate(isoDate, deltaDays) {
+        const [y, m, d] = isoDate.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        dt.setDate(dt.getDate() + deltaDays);
+        return getLocalISODate(dt);
+      }
+
+      function formatHumanDate(isoDate) {
+        const today = getLocalISODate(new Date());
+        const [y, m, d] = isoDate.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        const formatted = dt.toLocaleDateString("ru-RU", {
+          weekday: "short",
+          day: "numeric",
+          month: "long"
+        });
+        return isoDate === today ? `Сегодня · ${formatted}` : formatted;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatNum(val) {
+        const num = Number(val) || 0;
+        return Number.isInteger(num) ? String(num) : num.toFixed(1).replace(/\.0$/, "");
+      }
+
+      function showError(box, message) {
+        box.textContent = message;
+        box.classList.remove("hidden");
+      }
+
+      function hideError(box) {
+        box.textContent = "";
+        box.classList.add("hidden");
+      }
+
+      async function apiFetch(url, options = {}) {
+        const res = await fetch(url, options);
+        let data = null;
+        const contentType = res.headers.get("content-type") || "";
+        if (contentType.includes("application/json")) {
+          data = await res.json();
+        } else {
+          const text = await res.text();
+          data = { detail: text };
+        }
+        if (!res.ok) {
+          throw new Error(data?.detail || `Ошибка сервера (${res.status})`);
+        }
+        return data;
+      }
+
+      async function loadDay(dateStr) {
+        state.currentDate = dateStr;
+        el.datePicker.value = dateStr;
+        el.headerDateLabel.textContent = formatHumanDate(dateStr);
+
+        try {
+          const data = await apiFetch(`/api/meals?date=${encodeURIComponent(dateStr)}`);
+          state.meals = data.meals || [];
+          state.settings = data.settings || state.settings;
+          renderSummary(data.totals || { calories: 0, protein: 0, fats: 0, carbs: 0 });
+          renderMeals();
+        } catch (err) {
+          showError(el.analyzeErrorBox, err.message);
+        }
+      }
+
+      function renderSummary(totals) {
+        const s = state.settings;
+        const calTarget = Math.max(1, Number(s.daily_calories) || 2400);
+        const calEaten = Math.round(Number(totals.calories) || 0);
+        const calDiff = calTarget - calEaten;
+        const calPct = Math.min(100, Math.round((calEaten / calTarget) * 100));
+
+        el.calEaten.textContent = String(calEaten);
+        el.calTarget.textContent = String(calTarget);
+        el.calBar.style.width = `${calPct}%`;
+
+        if (calDiff >= 0) {
+          el.calRemainingLabel.textContent = "Осталось";
+          el.calRemaining.textContent = `${calDiff} ккал`;
+          el.calRemaining.className = "text-sm font-medium tabular-nums text-emerald-400";
+          el.calBar.className = "h-full rounded-full bg-emerald-500 transition-all duration-300";
+        } else {
+          el.calRemainingLabel.textContent = "Превышение";
+          el.calRemaining.textContent = `+${Math.abs(calDiff)} ккал`;
+          el.calRemaining.className = "text-sm font-medium tabular-nums text-rose-400";
+          el.calBar.className = "h-full rounded-full bg-rose-500 transition-all duration-300";
+        }
+
+        updateMacroBar(totals.protein, s.daily_protein, el.protVal, el.protTarget, el.protPct, el.protBar);
+        updateMacroBar(totals.fats, s.daily_fats, el.fatVal, el.fatTarget, el.fatPct, el.fatBar);
+        updateMacroBar(totals.carbs, s.daily_carbs, el.carbVal, el.carbTarget, el.carbPct, el.carbBar);
+      }
+
+      function updateMacroBar(valRaw, targetRaw, valEl, targetEl, pctEl, barEl) {
+        const val = Number(valRaw) || 0;
+        const target = Number(targetRaw) || 0;
+        const pct = target > 0 ? Math.round((val / target) * 100) : 0;
+        valEl.textContent = formatNum(val);
+        targetEl.textContent = formatNum(target);
+        pctEl.textContent = `${pct}%`;
+        barEl.style.width = `${Math.min(100, pct)}%`;
+      }
+
+      function renderMeals() {
+        const count = state.meals.length;
+        el.mealsCount.textContent = `${count} ${pluralizeMeals(count)}`;
+
+        if (count === 0) {
+          el.mealsList.innerHTML = `
+            <div class="rounded-2xl border border-dashed border-[#26262e] bg-[#16161a]/50 p-6 text-center text-sm text-zinc-500">
+              За этот день пока нет записей. Опишите блюдо или добавьте фото выше.
+            </div>
+          `;
+          return;
+        }
+
+        el.mealsList.innerHTML = state.meals
+          .map(
+            (meal) => `
+            <article class="rounded-2xl border border-[#26262e] bg-[#16161a] p-3.5 transition hover:border-zinc-700">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="mb-1 flex items-center gap-2 text-xs text-zinc-400">
+                    <span class="rounded-md bg-[#0d0d0f] px-1.5 py-0.5 font-medium tabular-nums text-zinc-300 ring-1 ring-[#26262e]">${escapeHtml(meal.time)}</span>
+                    <span class="tabular-nums">${meal.weight_g} г</span>
+                  </div>
+                  <h3 class="truncate text-sm font-medium text-zinc-100">${escapeHtml(meal.name)}</h3>
+                </div>
+                <div class="shrink-0 text-right">
+                  <div class="text-sm font-semibold tabular-nums text-white">${meal.calories} ккал</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-[#26262e] pt-2.5">
+                <div class="flex flex-wrap gap-2 text-xs text-zinc-400 tabular-nums">
+                  <span>Б: <strong class="font-medium text-sky-300">${formatNum(meal.protein)}</strong></span>
+                  <span>Ж: <strong class="font-medium text-amber-300">${formatNum(meal.fats)}</strong></span>
+                  <span>У: <strong class="font-medium text-violet-300">${formatNum(meal.carbs)}</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-action="edit"
+                    data-id="${meal.id}"
+                    class="rounded-lg border border-[#26262e] bg-[#0d0d0f] px-2.5 py-1 text-xs text-zinc-300 transition hover:border-zinc-600 hover:text-white"
+                  >
+                    Изменить
+                  </button>
+                  <button
+                    type="button"
+                    data-action="delete"
+                    data-id="${meal.id}"
+                    class="rounded-lg border border-[#26262e] bg-[#0d0d0f] px-2.5 py-1 text-xs text-rose-400 transition hover:border-rose-500/40 hover:bg-rose-500/10"
+                  >
+                    Удалить
+                  </button>
+                </div>
+              </div>
+            </article>
+          `
+          )
+          .join("");
+      }
+
+      function pluralizeMeals(n) {
+        const mod10 = n % 10;
+        const mod100 = n % 100;
+        if (mod10 === 1 && mod100 !== 11) return "запись";
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return "записи";
+        return "записей";
+      }
+
+      function compressImageToJpeg(file, maxSide = 1024, quality = 0.82) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              const ratio = Math.min(maxSide / width, maxSide / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+              reject(new Error("Не удалось инициализировать canvas для сжатия фото."));
+              return;
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+            canvas.toBlob(
+              (blob) => {
+                if (!blob) {
+                  reject(new Error("Не удалось сжать изображение."));
+                  return;
+                }
+                resolve({ blob, width, height });
+              },
+              "image/jpeg",
+              quality
+            );
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("Не удалось прочитать выбранное изображение."));
+          };
+          img.src = url;
+        });
+      }
+
+      function clearSelectedPhoto() {
+        state.selectedImageBlob = null;
+        state.selectedImageName = "";
+        if (state.previewObjectUrl) {
+          URL.revokeObjectURL(state.previewObjectUrl);
+          state.previewObjectUrl = null;
+        }
+        el.mealPhotoInput.value = "";
+        el.photoPreviewImg.src = "";
+        el.photoMetaText.textContent = "";
+        el.photoPreviewWrap.classList.add("hidden");
+      }
+
+      function setAnalyzing(isLoading) {
+        el.analyzeBtn.disabled = isLoading;
+        el.analyzeSpinner.classList.toggle("hidden", !isLoading);
+        el.analyzeBtnText.textContent = isLoading ? "Анализируем..." : "Рассчитать КБЖУ";
+      }
+
+      async function handleAnalyze() {
+        hideError(el.analyzeErrorBox);
+        const text = el.mealInputText.value.trim();
+        if (!text && !state.selectedImageBlob) {
+          showError(el.analyzeErrorBox, "Опишите блюдо текстом или прикрепите фотографию.");
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append("text", text);
+        if (state.selectedImageBlob) {
+          formData.append("image", state.selectedImageBlob, state.selectedImageName || "meal.jpg");
+        }
+
+        setAnalyzing(true);
+        try {
+          const result = await apiFetch("/api/analyze", {
+            method: "POST",
+            body: formData
+          });
+          openMealModal({
+            mode: "create",
+            data: {
+              name: result.name,
+              time: getCurrentHHMM(),
+              weight_g: result.weight_g,
+              calories: result.calories,
+              protein: result.protein,
+              fats: result.fats,
+              carbs: result.carbs,
+              comment: result.comment || ""
+            }
+          });
+        } catch (err) {
+          showError(el.analyzeErrorBox, err.message);
+        } finally {
+          setAnalyzing(false);
+        }
+      }
+
+      function updateBaseSnapshotFromInputs() {
+        const w = Number(el.modalWeight.value);
+        state.baseSnapshot = {
+          weight_g: w > 0 ? w : 1,
+          calories: Math.max(0, Number(el.modalCalories.value) || 0),
+          protein: Math.max(0, Number(el.modalProtein.value) || 0),
+          fats: Math.max(0, Number(el.modalFats.value) || 0),
+          carbs: Math.max(0, Number(el.modalCarbs.value) || 0)
+        };
+      }
+
+      function openMealModal({ mode, mealId = null, data }) {
+        state.modalMode = mode;
+        state.editingMealId = mealId;
+        hideError(el.mealModalError);
+
+        el.mealModalTitle.textContent = mode === "create" ? "Проверьте расчет ИИ" : "Редактировать запись";
+        el.saveMealModalBtn.textContent = mode === "create" ? "Сохранить в дневник" : "Сохранить изменения";
+
+        if (data.comment) {
+          el.aiCommentBox.textContent = data.comment;
+          el.aiCommentBox.classList.remove("hidden");
+        } else {
+          el.aiCommentBox.textContent = "";
+          el.aiCommentBox.classList.add("hidden");
+        }
+
+        el.modalName.value = data.name || "";
+        el.modalTime.value = data.time || getCurrentHHMM();
+        el.modalWeight.value = String(Math.round(Number(data.weight_g) || 0));
+        el.modalCalories.value = String(Math.round(Number(data.calories) || 0));
+        el.modalProtein.value = String(Math.round((Number(data.protein) || 0) * 10) / 10);
+        el.modalFats.value = String(Math.round((Number(data.fats) || 0) * 10) / 10);
+        el.modalCarbs.value = String(Math.round((Number(data.carbs) || 0) * 10) / 10);
+
+        updateBaseSnapshotFromInputs();
+
+        el.mealModal.classList.remove("hidden");
+        el.mealModal.classList.add("flex");
+      }
+
+      function closeMealModal() {
+        el.mealModal.classList.add("hidden");
+        el.mealModal.classList.remove("flex");
+      }
+
+      function openSettingsModal() {
+        hideError(el.settingsError);
+        el.setCalories.value = String(state.settings.daily_calories);
+        el.setProtein.value = String(state.settings.daily_protein);
+        el.setFats.value = String(state.settings.daily_fats);
+        el.setCarbs.value = String(state.settings.daily_carbs);
+        el.settingsModal.classList.remove("hidden");
+        el.settingsModal.classList.add("flex");
+      }
+
+      function closeSettingsModal() {
+        el.settingsModal.classList.add("hidden");
+        el.settingsModal.classList.remove("flex");
+      }
+
+      // Event Listeners
+      el.prevDayBtn.addEventListener("click", () => loadDay(shiftISODate(state.currentDate, -1)));
+      el.nextDayBtn.addEventListener("click", () => loadDay(shiftISODate(state.currentDate, 1)));
+      el.todayBtn.addEventListener("click", () => loadDay(getLocalISODate(new Date())));
+      el.datePicker.addEventListener("change", (e) => {
+        if (e.target.value) loadDay(e.target.value);
+      });
+
+      el.mealInputText.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          handleAnalyze();
+        }
+      });
+
+      el.mealPhotoInput.addEventListener("change", async (e) => {
+        hideError(el.analyzeErrorBox);
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        try {
+          const { blob, width, height } = await compressImageToJpeg(file, 1024, 0.82);
+          if (state.previewObjectUrl) {
+            URL.revokeObjectURL(state.previewObjectUrl);
+          }
+          state.selectedImageBlob = blob;
+          state.selectedImageName = "meal.jpg";
+          state.previewObjectUrl = URL.createObjectURL(blob);
+          el.photoPreviewImg.src = state.previewObjectUrl;
+          el.photoMetaText.textContent = `${width}×${height}px · ${Math.round(blob.size / 1024)} КБ`;
+          el.photoPreviewWrap.classList.remove("hidden");
+        } catch (err) {
+          clearSelectedPhoto();
+          showError(el.analyzeErrorBox, err.message);
+        }
+      });
+
+      el.clearPhotoBtn.addEventListener("click", clearSelectedPhoto);
+      el.analyzeBtn.addEventListener("click", handleAnalyze);
+
+      // Proportional recalculation when weight_g changes
+      el.modalWeight.addEventListener("input", () => {
+        if (!state.baseSnapshot || state.baseSnapshot.weight_g <= 0) return;
+        const newWeight = Number(el.modalWeight.value);
+        if (!Number.isFinite(newWeight) || newWeight < 0) return;
+        const factor = newWeight / state.baseSnapshot.weight_g;
+        el.modalCalories.value = String(Math.round(state.baseSnapshot.calories * factor));
+        el.modalProtein.value = String(Math.round(state.baseSnapshot.protein * factor * 10) / 10);
+        el.modalFats.value = String(Math.round(state.baseSnapshot.fats * factor * 10) / 10);
+        el.modalCarbs.value = String(Math.round(state.baseSnapshot.carbs * factor * 10) / 10);
+      });
+
+      // Preserve manual macro edits as the new baseline for future weight adjustments
+      [el.modalCalories, el.modalProtein, el.modalFats, el.modalCarbs].forEach((input) => {
+        input.addEventListener("input", updateBaseSnapshotFromInputs);
+      });
+
+      el.closeMealModalBtn.addEventListener("click", closeMealModal);
+      el.cancelMealModalBtn.addEventListener("click", closeMealModal);
+      el.mealModal.addEventListener("click", (e) => {
+        if (e.target === el.mealModal) closeMealModal();
+      });
+
+      el.mealModalForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideError(el.mealModalError);
+
+        const payload = {
+          date: state.currentDate,
+          time: el.modalTime.value || getCurrentHHMM(),
+          name: el.modalName.value.trim(),
+          weight_g: Math.max(0, Math.round(Number(el.modalWeight.value) || 0)),
+          calories: Math.max(0, Math.round(Number(el.modalCalories.value) || 0)),
+          protein: Math.max(0, Number(el.modalProtein.value) || 0),
+          fats: Math.max(0, Number(el.modalFats.value) || 0),
+          carbs: Math.max(0, Number(el.modalCarbs.value) || 0)
+        };
+
+        if (!payload.name) {
+          showError(el.mealModalError, "Введите название блюда.");
+          return;
+        }
+
+        try {
+          if (state.modalMode === "create") {
+            await apiFetch("/api/meals", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            el.mealInputText.value = "";
+            clearSelectedPhoto();
+          } else {
+            await apiFetch(`/api/meals/${state.editingMealId}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+          }
+          closeMealModal();
+          await loadDay(state.currentDate);
+        } catch (err) {
+          showError(el.mealModalError, err.message);
+        }
+      });
+
+      el.mealsList.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = Number(btn.dataset.id);
+        const meal = state.meals.find((m) => m.id === id);
+        if (!meal) return;
+
+        if (action === "edit") {
+          openMealModal({ mode: "edit", mealId: id, data: meal });
+        } else if (action === "delete") {
+          try {
+            await apiFetch(`/api/meals/${id}`, { method: "DELETE" });
+            await loadDay(state.currentDate);
+          } catch (err) {
+            showError(el.analyzeErrorBox, err.message);
+          }
+        }
+      });
+
+      el.openSettingsBtn.addEventListener("click", openSettingsModal);
+      el.closeSettingsModalBtn.addEventListener("click", closeSettingsModal);
+      el.cancelSettingsBtn.addEventListener("click", closeSettingsModal);
+      el.settingsModal.addEventListener("click", (e) => {
+        if (e.target === el.settingsModal) closeSettingsModal();
+      });
+
+      el.settingsForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideError(el.settingsError);
+        const payload = {
+          daily_calories: Math.max(100, Math.round(Number(el.setCalories.value) || 2400)),
+          daily_protein: Math.max(0, Number(el.setProtein.value) || 0),
+          daily_fats: Math.max(0, Number(el.setFats.value) || 0),
+          daily_carbs: Math.max(0, Number(el.setCarbs.value) || 0)
+        };
+        try {
+          state.settings = await apiFetch("/api/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          closeSettingsModal();
+          await loadDay(state.currentDate);
+        } catch (err) {
+          showError(el.settingsError, err.message);
+        }
+      });
+
+      // Register Service Worker for PWA
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js").catch(() => {});
+        });
+      }
+
+      loadDay(state.currentDate);
+    })();
+  </script>
+</body>
+</html>
