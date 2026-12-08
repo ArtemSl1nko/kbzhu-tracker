@@ -40,25 +40,83 @@
   </style>
 </head>
 <body class="min-h-screen bg-[#0d0d0f] text-zinc-100 antialiased selection:bg-emerald-500/25">
-  <div class="mx-auto max-w-xl px-4 pb-16 pt-4 sm:pt-6">
+  <!-- Auth View -->
+  <div id="authView" class="hidden min-h-screen items-center justify-center px-4 py-8">
+    <div class="w-full max-w-sm rounded-2xl border border-[#26262e] bg-[#16161a] p-6 shadow-2xl">
+      <div class="mb-5 text-center">
+        <h1 class="text-lg font-semibold tracking-tight text-zinc-100">КБЖУ Дневник</h1>
+        <p class="mt-1 text-xs text-zinc-400">Войдите для доступа к дневнику питания</p>
+      </div>
+
+      <form id="loginForm" class="space-y-3.5">
+        <div>
+          <label class="mb-1 block text-xs text-zinc-400" for="loginUsername">Логин</label>
+          <input
+            id="loginUsername"
+            type="text"
+            autocomplete="username"
+            required
+            placeholder="admin"
+            class="h-11 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 placeholder-zinc-600 outline-none focus:border-zinc-500"
+          />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs text-zinc-400" for="loginPassword">Пароль</label>
+          <input
+            id="loginPassword"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="••••••••"
+            class="h-11 w-full rounded-xl border border-[#26262e] bg-[#0d0d0f] px-3 text-sm text-zinc-100 placeholder-zinc-600 outline-none focus:border-zinc-500"
+          />
+        </div>
+
+        <div
+          id="loginErrorBox"
+          class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+        ></div>
+
+        <button
+          id="loginSubmitBtn"
+          type="submit"
+          class="h-11 w-full rounded-xl bg-emerald-600 text-sm font-medium text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.99]"
+        >
+          Войти
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App View -->
+  <div id="appView" class="hidden mx-auto max-w-xl px-4 pb-16 pt-4 sm:pt-6">
     <!-- Header -->
     <header class="mb-4 flex items-center justify-between gap-3">
       <div>
         <h1 class="text-lg font-semibold tracking-tight text-zinc-100">КБЖУ Дневник</h1>
         <p class="text-xs text-zinc-400" id="headerDateLabel">Загрузка...</p>
       </div>
-      <button
-        id="openSettingsBtn"
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-xl border border-[#26262e] bg-[#16161a] px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white active:scale-[0.98]"
-        aria-label="Настройки норм КБЖУ"
-      >
-        <svg class="h-4 w-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        <span>Цели</span>
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          id="openSettingsBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-[#26262e] bg-[#16161a] px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white active:scale-[0.98]"
+          aria-label="Настройки норм КБЖУ"
+        >
+          <svg class="h-4 w-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Цели</span>
+        </button>
+        <button
+          id="logoutBtn"
+          type="button"
+          class="inline-flex items-center rounded-xl border border-[#26262e] bg-[#16161a] px-3 py-2 text-xs font-medium text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-200 active:scale-[0.98]"
+        >
+          Выйти
+        </button>
+      </div>
     </header>
 
     <!-- Date Navigation -->
@@ -525,6 +583,14 @@
         saveMealModalBtn: document.getElementById("saveMealModalBtn"),
 
         openSettingsBtn: document.getElementById("openSettingsBtn"),
+        logoutBtn: document.getElementById("logoutBtn"),
+        authView: document.getElementById("authView"),
+        appView: document.getElementById("appView"),
+        loginForm: document.getElementById("loginForm"),
+        loginUsername: document.getElementById("loginUsername"),
+        loginPassword: document.getElementById("loginPassword"),
+        loginErrorBox: document.getElementById("loginErrorBox"),
+        loginSubmitBtn: document.getElementById("loginSubmitBtn"),
         settingsModal: document.getElementById("settingsModal"),
         closeSettingsModalBtn: document.getElementById("closeSettingsModalBtn"),
         cancelSettingsBtn: document.getElementById("cancelSettingsBtn"),
@@ -591,6 +657,18 @@
         box.classList.add("hidden");
       }
 
+      function showAuthView() {
+        el.appView.classList.add("hidden");
+        el.authView.classList.remove("hidden");
+        el.authView.classList.add("flex");
+      }
+
+      function showAppView() {
+        el.authView.classList.add("hidden");
+        el.authView.classList.remove("flex");
+        el.appView.classList.remove("hidden");
+      }
+
       async function apiFetch(url, options = {}) {
         const res = await fetch(url, options);
         let data = null;
@@ -600,6 +678,9 @@
         } else {
           const text = await res.text();
           data = { detail: text };
+        }
+        if (res.status === 401 && url !== "/api/login" && url !== "/api/me") {
+          showAuthView();
         }
         if (!res.ok) {
           throw new Error(data?.detail || `Ошибка сервера (${res.status})`);
@@ -1046,6 +1127,40 @@
         }
       });
 
+      el.loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideError(el.loginErrorBox);
+        el.loginSubmitBtn.disabled = true;
+        try {
+          await apiFetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: el.loginUsername.value.trim(),
+              password: el.loginPassword.value
+            })
+          });
+          el.loginPassword.value = "";
+          showAppView();
+          await loadDay(state.currentDate);
+        } catch (err) {
+          showError(el.loginErrorBox, err.message);
+        } finally {
+          el.loginSubmitBtn.disabled = false;
+        }
+      });
+
+      el.logoutBtn.addEventListener("click", async () => {
+        try {
+          await apiFetch("/api/logout", { method: "POST" });
+        } catch (_) {
+          // ignore network errors on logout
+        }
+        closeMealModal();
+        closeSettingsModal();
+        showAuthView();
+      });
+
       // Register Service Worker for PWA
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
@@ -1053,7 +1168,17 @@
         });
       }
 
-      loadDay(state.currentDate);
+      async function initApp() {
+        try {
+          await apiFetch("/api/me");
+          showAppView();
+          await loadDay(state.currentDate);
+        } catch (_) {
+          showAuthView();
+        }
+      }
+
+      initApp();
     })();
   </script>
 </body>

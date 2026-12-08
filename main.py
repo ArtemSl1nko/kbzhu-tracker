@@ -1,25 +1,37 @@
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import sqlite3
+import time
 from contextlib import asynccontextmanager
 from datetime import date as dt_date
 from pathlib import Path
 from typing import Optional
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "nutrition.db"
 STATIC_DIR = BASE_DIR / "static"
+
+SESSION_COOKIE_NAME = "kbzhu_session"
+SESSION_TTL_SECONDS = 30 * 24 * 60 * 60
+DEFAULT_SECRET_KEY = secrets.token_hex(32)
 
 SYSTEM_PROMPT = (
     "Ты точный спортивный нутрициолог. Проанализируй описание еды и/или фото блюда. "
@@ -85,6 +97,102 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="КБЖУ Дневник", lifespan=lifespan)
+
+_raw_domain = os.getenv("DOMAIN", "").strip()
+_domain_host = _raw_domain.split("://")[-1].split("/")[0].split(":")[0].strip() if _raw_domain else ""
+
+if _domain_host:
+    _allowed_hosts = [_domain_host, "localhost", "127.0.0.1", "testserver"]
+    _cors_origins = [
+        f"https://{_domain_host}",
+        f"http://{_domain_host}",
+        "http://localhost",
+        "http://localhost:8000",
+        "http://127.0.0.1",
+        "http://127.0.0.1:8000",
+    ]
+else:
+    _allowed_hosts = ["*"]
+    _cors_origins = ["*"]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=_allowed_hosts)
+app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
+
+
+class LoginPayload(BaseModel):
+    username: str = Field(..., min_length=1)
+    password: str = Field(..., min_length=1)
+
+
+def _get_secret_key() -> bytes:
+    secret = os.getenv("SECRET_KEY", "").strip() or DEFAULT_SECRET_KEY
+    return secret.encode("utf-8")
+
+
+def _get_auth_credentials() -> tuple[str, str]:
+    username = os.getenv("AUTH_USERNAME", "admin")
+    password = os.getenv("AUTH_PASSWORD", "changeme")
+    return username, password
+
+
+def _is_secure_request(request: Request) -> bool:
+    https_only = os.getenv("HTTPS_ONLY", "false").strip().lower() in ("1", "true", "yes")
+    if https_only:
+        return True
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    if forwarded_proto == "https":
+        return True
+    return request.url.scheme == "https"
+
+
+def _create_session_token(username: str) -> str:
+    payload = {"u": username, "exp": int(time.time()) + SESSION_TTL_SECONDS}
+    payload_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    payload_b64 = base64.urlsafe_b64encode(payload_bytes).decode("ascii").rstrip("=")
+    sig = hmac.new(_get_secret_key(), payload_b64.encode("ascii"), hashlib.sha256).digest()
+    sig_b64 = base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=")
+    return f"{payload_b64}.{sig_b64}"
+
+
+def _verify_session_token(token: Optional[str]) -> Optional[str]:
+    if not token or "." not in token:
+        return None
+    try:
+        payload_b64, sig_b64 = token.split(".", 1)
+        expected_sig = hmac.new(_get_secret_key(), payload_b64.encode("ascii"), hashlib.sha256).digest()
+        expected_sig_b64 = base64.urlsafe_b64encode(expected_sig).decode("ascii").rstrip("=")
+        if not hmac.compare_digest(sig_b64, expected_sig_b64):
+            return None
+
+        padding = "=" * (-len(payload_b64) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(payload_b64 + padding).decode("utf-8"))
+        if not isinstance(payload, dict):
+            return None
+        if int(payload.get("exp", 0)) <= int(time.time()):
+            return None
+
+        expected_user, _ = _get_auth_credentials()
+        token_user = str(payload.get("u", ""))
+        if not hmac.compare_digest(token_user.encode("utf-8"), expected_user.encode("utf-8")):
+            return None
+        return token_user
+    except Exception:
+        return None
+
+
+def require_auth(request: Request) -> str:
+    token = request.cookies.get(SESSION_COOKIE_NAME)
+    user = _verify_session_token(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Требуется авторизация")
+    return user
 
 
 class MealPayload(BaseModel):
@@ -181,10 +289,49 @@ def _to_non_negative_float(value: object, field_name: str) -> float:
     return max(0.0, num)
 
 
+@app.post("/api/login")
+def login(payload: LoginPayload, request: Request, response: Response):
+    expected_user, expected_pass = _get_auth_credentials()
+    user_ok = hmac.compare_digest(payload.username.encode("utf-8"), expected_user.encode("utf-8"))
+    pass_ok = hmac.compare_digest(payload.password.encode("utf-8"), expected_pass.encode("utf-8"))
+    if not (user_ok and pass_ok):
+        raise HTTPException(status_code=401, detail="Неверный логин или пароль")
+
+    token = _create_session_token(expected_user)
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        max_age=SESSION_TTL_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=_is_secure_request(request),
+        path="/",
+    )
+    return {"ok": True}
+
+
+@app.post("/api/logout")
+def logout(request: Request, response: Response):
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=_is_secure_request(request),
+    )
+    return {"ok": True}
+
+
+@app.get("/api/me")
+def get_me(_: str = Depends(require_auth)):
+    return {"authenticated": True}
+
+
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 async def analyze_meal(
     text: str = Form(default=""),
     image: Optional[UploadFile] = File(default=None),
+    _: str = Depends(require_auth),
 ):
     clean_text = text.strip()
     image_bytes = b""
@@ -267,7 +414,10 @@ async def analyze_meal(
 
 
 @app.get("/api/meals")
-def get_meals(date: Optional[str] = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")):
+def get_meals(
+    date: Optional[str] = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    _: str = Depends(require_auth),
+):
     target_date = date or dt_date.today().isoformat()
     with get_db_connection() as conn:
         rows = conn.execute(
@@ -296,7 +446,7 @@ def get_meals(date: Optional[str] = Query(default=None, pattern=r"^\d{4}-\d{2}-\
 
 
 @app.post("/api/meals", status_code=201)
-def create_meal(payload: MealPayload):
+def create_meal(payload: MealPayload, _: str = Depends(require_auth)):
     clean_name = payload.name.strip()
     if not clean_name:
         raise HTTPException(status_code=400, detail="Название блюда не может быть пустым.")
@@ -327,7 +477,7 @@ def create_meal(payload: MealPayload):
 
 
 @app.put("/api/meals/{meal_id}")
-def update_meal(meal_id: int, payload: MealPayload):
+def update_meal(meal_id: int, payload: MealPayload, _: str = Depends(require_auth)):
     clean_name = payload.name.strip()
     if not clean_name:
         raise HTTPException(status_code=400, detail="Название блюда не может быть пустым.")
@@ -362,7 +512,7 @@ def update_meal(meal_id: int, payload: MealPayload):
 
 
 @app.delete("/api/meals/{meal_id}")
-def delete_meal(meal_id: int):
+def delete_meal(meal_id: int, _: str = Depends(require_auth)):
     with get_db_connection() as conn:
         cursor = conn.execute("DELETE FROM meals WHERE id = ?", (meal_id,))
         conn.commit()
@@ -372,13 +522,13 @@ def delete_meal(meal_id: int):
 
 
 @app.get("/api/settings")
-def get_settings():
+def get_settings(_: str = Depends(require_auth)):
     with get_db_connection() as conn:
         return _get_settings_dict(conn)
 
 
 @app.post("/api/settings")
-def update_settings(payload: SettingsPayload):
+def update_settings(payload: SettingsPayload, _: str = Depends(require_auth)):
     with get_db_connection() as conn:
         conn.execute(
             """
